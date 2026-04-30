@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlowCore — Business Process Intelligence</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #080811;
+      --bg-card: #0e0e1c;
+      --bg-card2: #131328;
+      --border: rgba(99,102,241,0.12);
+      --border-lit: rgba(99,102,241,0.28);
+      --accent: #6366f1;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --text: #e2e8f0;
+      --text-sec: #94a3b8;
+      --text-muted: #4b5563;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: rgba(8,8,17,0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+    }
+
+    .logo { display: flex; align-items: center; gap: 10px; }
+
+    .logo svg { width: 34px; height: 34px; flex-shrink: 0; }
+
+    .logo-name {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      background: linear-gradient(120deg, #a5b4fc, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 1px;
+    }
+
+    .nav { display: flex; gap: 3px; margin-left: auto; }
+
+    .nav-btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover { background: rgba(99,102,241,0.1); color: var(--text); }
+    .nav-btn.active { background: rgba(99,102,241,0.16); color: #a5b4fc; }
+
+    /* ── LAYOUT ── */
+    .content {
+      padding: 28px 32px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .tab-panel { display: none; animation: fadeUp 0.3s ease; }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .sec-header { margin-bottom: 22px; }
+    .sec-title { font-size: 21px; font-weight: 700; margin-bottom: 5px; }
+    .sec-sub { font-size: 13px; color: var(--text-sec); }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    /* ═══════════════════════════════════════════
+       TAB 1 — PROCESS AUDIT
+    ═══════════════════════════════════════════ */
+
+    .flow-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 22px;
+      overflow-x: auto;
+    }
+
+    .flow-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .flow-row {
+      display: flex;
+      align-items: center;
+      min-width: 940px;
+    }
+
+    .flow-node { flex: 1; display: flex; justify-content: center; }
+
+    .fn-box {
+      width: 108px;
+      padding: 12px 8px;
+      border-radius: 10px;
+      border: 1.5px solid;
+      text-align: center;
+      cursor: default;
+      transition: transform 0.2s;
+      position: relative;
+    }
+
+    .fn-box:hover { transform: translateY(-3px); }
+
+    .fn-box.ok   { border-color: var(--green); background: rgba(16,185,129,0.06); }
+    .fn-box.warn { border-color: var(--amber); background: rgba(245,158,11,0.07); animation: glow-amber 2.2s infinite; }
+    .fn-box.crit { border-color: var(--red);   background: rgba(239,68,68,0.07);  animation: glow-red 2s infinite; }
+
+    @keyframes glow-amber {
+      0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); }
+      50%      { box-shadow: 0 0 0 5px rgba(245,158,11,0.14); }
+    }
+    @keyframes glow-red {
+      0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+      50%      { box-shadow: 0 0 0 5px rgba(239,68,68,0.18); }
+    }
+
+    .fn-badge {
+      position: absolute;
+      top: -9px; right: -9px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .fn-badge.ok   { background: var(--green); color: #000; }
+    .fn-badge.warn { background: var(--amber); color: #000; }
+    .fn-badge.crit { background: var(--red);   color: #fff; }
+
+    .fn-icon { font-size: 18px; margin-bottom: 5px; }
+    .fn-name { font-size: 10.5px; font-weight: 600; line-height: 1.3; color: var(--text); }
+    .fn-time { font-size: 9.5px; color: var(--text-muted); margin-top: 3px; }
+
+    .flow-arrow { flex: 0 0 28px; display: flex; align-items: center; justify-content: center; }
+    .flow-arrow svg { width: 18px; height: 18px; color: var(--text-muted); }
+
+    /* bottleneck grid */
+    .btl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .btl-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(239,68,68,0.18);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .btl-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--red);
+    }
+    .btl-card.amber { border-color: rgba(245,158,11,0.2); }
+    .btl-card.amber::after { background: var(--amber); }
+
+    .btl-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+    .btl-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+
+    .sev { font-size: 9.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+    .sev.crit   { background: rgba(239,68,68,0.14); color: var(--red); }
+    .sev.medium { background: rgba(245,158,11,0.14); color: var(--amber); }
+
+    .btl-stat { font-size: 30px; font-weight: 800; color: var(--red); margin-bottom: 4px; }
+    .btl-stat.amber { color: var(--amber); }
+    .btl-desc { font-size: 12px; color: var(--text-sec); line-height: 1.55; }
+
+    .btl-impact {
+      margin-top: 10px; padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-muted);
+    }
+
+    /* audit summary */
+    .audit-summary {
+      background: linear-gradient(135deg, rgba(99,102,241,0.07), rgba(16,185,129,0.04));
+      border: 1px solid rgba(99,102,241,0.22);
+      border-radius: 12px;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 16px;
+    }
+
+    .as-stat { text-align: center; }
+    .as-val { font-size: 30px; font-weight: 800; color: var(--accent); }
+    .as-label { font-size: 11px; color: var(--text-sec); margin-top: 2px; }
+    .as-div { width: 1px; height: 44px; background: var(--border); }
+
+    /* ═══════════════════════════════════════════
+       TAB 2 — AI ANALYSIS
+    ═══════════════════════════════════════════ */
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sc-icon { font-size: 16px; margin-bottom: 6px; }
+    .sc-val { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 3px; }
+    .sc-label { font-size: 11.5px; color: var(--text-sec); }
+
+    /* claude panel */
+    .claude-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 22px;
+    }
+
+    .claude-hdr {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .claude-avatar {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .claude-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .claude-model { font-size: 10.5px; color: var(--text-muted); margin-left: auto; background: var(--bg-card2); padding: 2px 8px; border-radius: 5px; }
+
+    .claude-body {
+      font-size: 13px;
+      color: var(--text-sec);
+      line-height: 1.72;
+      min-height: 72px;
+      white-space: pre-wrap;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px; height: 14px;
+      background: var(--accent);
+      margin-left: 1px;
+      vertical-align: middle;
+      animation: blink 0.9s infinite;
+    }
+
+    @keyframes blink {
+      0%,49% { opacity: 1; }
+      50%,100% { opacity: 0; }
+    }
+
+    /* opportunity cards */
+    .opp-list { display: flex; flex-direction: column; gap: 11px; }
+
+    .opp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s, transform 0.35s, border-color 0.2s;
+    }
+
+    .opp-card.show { opacity: 1; transform: none; }
+    .opp-card:hover { border-color: var(--border-lit); }
+
+    .opp-num {
+      width: 36px; height: 36px;
+      background: rgba(99,102,241,0.1);
+      border: 1px solid rgba(99,102,241,0.25);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .opp-title { font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .opp-desc  { font-size: 12px; color: var(--text-sec); line-height: 1.55; margin-bottom: 8px; }
+
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .tag {
+      font-size: 10px; font-weight: 600;
+      padding: 3px 8px; border-radius: 6px;
+      border: 1px solid;
+    }
+
+    .tag.blue   { background: rgba(59,130,246,0.09);  color: var(--blue);  border-color: rgba(59,130,246,0.2); }
+    .tag.green  { background: rgba(16,185,129,0.09);  color: var(--green); border-color: rgba(16,185,129,0.2); }
+    .tag.purple { background: rgba(99,102,241,0.09);  color: #a5b4fc;      border-color: rgba(99,102,241,0.2); }
+    .tag.gray   { background: rgba(148,163,184,0.08); color: var(--text-sec); border-color: rgba(148,163,184,0.15); }
+
+    .opp-meta { text-align: right; flex-shrink: 0; min-width: 72px; }
+    .opp-hrs { font-size: 18px; font-weight: 800; color: var(--green); }
+    .opp-hrs-lbl { font-size: 10px; color: var(--text-muted); }
+
+    .effort {
+      display: inline-block;
+      font-size: 9.5px; font-weight: 700;
+      padding: 2px 8px; border-radius: 99px;
+      margin-top: 6px;
+    }
+
+    .effort.easy   { background: rgba(16,185,129,0.1);  color: var(--green); }
+    .effort.medium { background: rgba(245,158,11,0.1);  color: var(--amber); }
+    .effort.hard   { background: rgba(239,68,68,0.1);   color: var(--red);   }
+
+    /* case study */
+    .case-study {
+      margin-top: 22px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.07), rgba(16,185,129,0.04));
+      border: 1px solid rgba(99,102,241,0.24);
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+
+    .case-label {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 8px;
+    }
+
+    .case-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .case-body  { font-size: 13px; color: var(--text-sec); line-height: 1.6; margin-bottom: 14px; }
+
+    .case-metrics { display: flex; gap: 28px; }
+    .cm-val   { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .cm-label { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    /* ═══════════════════════════════════════════
+       TAB 3 — ROADMAP
+    ═══════════════════════════════════════════ */
+
+    .rm-stats {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .rm-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .rm-stat-val   { font-size: 24px; font-weight: 800; color: var(--accent); }
+    .rm-stat-label { font-size: 12px; color: var(--text-sec); margin-top: 4px; }
+
+    /* timeline */
+    .timeline { position: relative; padding-left: 0; }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 27px; top: 28px; bottom: 28px;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--green), rgba(59,130,246,0.3));
+    }
+
+    .phase { display: flex; gap: 22px; margin-bottom: 20px; }
+
+    .phase-dot {
+      flex-shrink: 0;
+      width: 54px; height: 54px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      position: relative; z-index: 1;
+    }
+
+    .phase-dot.p1 { background: rgba(99,102,241,0.12);  border: 2px solid var(--accent); }
+    .phase-dot.p2 { background: rgba(16,185,129,0.12);  border: 2px solid var(--green);  }
+    .phase-dot.p3 { background: rgba(59,130,246,0.12);  border: 2px solid var(--blue);   }
+
+    .phase-body {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .phase-hdr {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .phase-num   { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 3px; }
+    .phase-title { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    .phase-badge {
+      font-size: 11px; font-weight: 600;
+      padding: 4px 12px; border-radius: 99px;
+    }
+
+    .phase-badge.p1 { background: rgba(99,102,241,0.1);  color: var(--accent); }
+    .phase-badge.p2 { background: rgba(16,185,129,0.1);  color: var(--green);  }
+    .phase-badge.p3 { background: rgba(59,130,246,0.1);  color: var(--blue);   }
+
+    .phase-desc { font-size: 12.5px; color: var(--text-sec); line-height: 1.6; margin-bottom: 12px; }
+
+    .deliverables { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+
+    .del {
+      display: flex; align-items: baseline; gap: 8px;
+      font-size: 12px; color: var(--text-sec);
+    }
+
+    .del::before { content: '→'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+    .phase-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .phase-saved { font-size: 13px; font-weight: 700; color: var(--green); }
+
+    /* ═══════════════════════════════════════════
+       TAB 4 — ROI CALCULATOR
+    ═══════════════════════════════════════════ */
+
+    .roi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .roi-inputs {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .roi-inputs-title { font-size: 14px; font-weight: 700; margin-bottom: 20px; }
+
+    .input-group { margin-bottom: 20px; }
+
+    .input-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px; color: var(--text-sec);
+      margin-bottom: 8px;
+    }
+
+    .input-lbl strong { color: var(--text); font-weight: 700; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(99,102,241,0.18);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+    }
+
+    /* results column */
+    .roi-results { display: flex; flex-direction: column; gap: 14px; }
+
+    .roi-hero {
+      background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(16,185,129,0.06));
+      border: 1px solid rgba(99,102,241,0.25);
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .roi-hero-label {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 8px;
+    }
+
+    .roi-hero-val {
+      font-size: 50px; font-weight: 900;
+      color: var(--green);
+      line-height: 1;
+      margin-bottom: 6px;
+      transition: color 0.3s;
+    }
+
+    .roi-hero-sub { font-size: 12px; color: var(--text-sec); }
+
+    .roi-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .roi-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+
+    .roi-stat-val   { font-size: 20px; font-weight: 800; color: var(--accent); transition: all 0.3s; }
+    .roi-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* comparison bars */
+    .comparison {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .cmp-title { font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+
+    .bar-row { margin-bottom: 11px; }
+
+    .bar-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px; color: var(--text-sec);
+      margin-bottom: 5px;
+    }
+
+    .bar-track {
+      height: 7px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.5s ease;
+    }
+
+    .bar-fill.before { background: linear-gradient(90deg, var(--red), #f87171); }
+    .bar-fill.after  { background: linear-gradient(90deg, var(--green), #34d399); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 820px) {
+      .content { padding: 16px; }
+      .stat-row { grid-template-columns: repeat(2,1fr); }
+      .btl-grid { grid-template-columns: 1fr; }
+      .roi-grid { grid-template-columns: 1fr; }
+      .rm-stats { grid-template-columns: 1fr; }
+      .nav-btn { padding: 7px 10px; font-size: 11.5px; }
+      .audit-summary { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header class="header">
+  <div class="logo">
+    <svg viewBox="0 0 34 34" fill="none">
+      <rect width="34" height="34" rx="9" fill="rgba(99,102,241,0.12)"/>
+      <path d="M7 23 L11 13 L17 19 L22 11 L27 23" stroke="#6366f1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="11" cy="13" r="2.2" fill="#6366f1"/>
+      <circle cx="17" cy="19" r="2"   fill="#10b981"/>
+      <circle cx="22" cy="11" r="2.2" fill="#10b981"/>
+      <circle cx="27" cy="23" r="2"   fill="#6366f1"/>
+    </svg>
+    <div>
+      <div class="logo-name">FlowCore</div>
+      <div class="logo-sub">Business Process Intelligence</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showTab('audit',this)">Process Audit</button>
+    <button class="nav-btn" onclick="showTab('analysis',this)">AI Analysis</button>
+    <button class="nav-btn" onclick="showTab('roadmap',this)">Automation Roadmap</button>
+    <button class="nav-btn" onclick="showTab('roi',this)">ROI Calculator</button>
+  </nav>
+</header>
+
+<main class="content">
+
+  <!-- ═══════════════════════════════════════
+       TAB 1 — PROCESS AUDIT
+  ═══════════════════════════════════════ -->
+  <div id="tab-audit" class="tab-panel active">
+    <div class="sec-header">
+      <div class="sec-title">Current State Process Audit</div>
+      <div class="sec-sub">Agency workflow — 7 stages mapped · 4 bottlenecks identified · 13.4 hrs/week in recoverable manual overhead</div>
+    </div>
+
+    <!-- Process flow diagram -->
+    <div class="flow-wrap">
+      <div class="flow-label">End-to-End Agency Workflow</div>
+      <div class="flow-row">
+
+        <div class="flow-node">
+          <div class="fn-box crit">
+            <div class="fn-badge crit">!</div>
+            <div class="fn-icon">📥</div>
+            <div class="fn-name">Client Inquiry</div>
+            <div class="fn-time">2–3 day avg</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+        </div>
+
+        <div class="flow-node">
+          <div class="fn-box warn">
+            <div class="fn-badge warn">~</div>
+            <div class="fn-icon">🔍</div>
+            <div class="fn-name">Lead Qualify</div>
+            <div class="fn-time">No scoring</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+        </div>
+
+        <div class="flow-node">
+          <div class="fn-box ok">
+            <div class="fn-badge ok">✓</div>
+            <div class="fn-icon">📞</div>
+            <div class="fn-name">Scoping Call</div>
+            <div class="fn-time">~45 min</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+        </div>
+
+        <div class="flow-node">
+          <div class="fn-box crit">
+            <div class="fn-badge crit">!</div>
+            <div class="fn-icon">📝</div>
+            <div class="fn-name">Proposal Write</div>
+            <div class="fn-time">4–6 hrs each</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+        </div>
+
+        <div class="flow-node">
+          <div class="fn-box ok">
+            <div class="fn-badge ok">✓</div>
+            <div class="fn-icon">🤝</div>
+            <div class="fn-name">Contract & Kick-off</div>
+            <div class="fn-time">1–2 days</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+        </div>
+
+        <div class="flow-node">
+          <div class="fn-box warn">
+            <div class="fn-badge warn">~</div>
+            <div class="fn-icon">⚙️</div>
+            <div class="fn-name">Delivery</div>
+            <div class="fn-time">No tracking</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+        </div>
+
+        <div class="flow-node">
+          <div class="fn-box crit">
+            <div class="fn-badge crit">!</div>
+            <div class="fn-icon">📊</div>
+            <div class="fn-name">Client Report</div>
+            <div class="fn-time">2 hrs/report</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottleneck cards -->
+    <div class="btl-grid">
+      <div class="btl-card">
+        <div class="btl-top">
+          <div class="btl-title">Slow Client Intake</div>
+          <div class="sev crit">CRITICAL</div>
+        </div>
+        <div class="btl-stat">2–3 days</div>
+        <div class="btl-desc">Inquiries land across email, WordPress contact form, and LinkedIn with no unified inbox, no auto-response, and no routing logic. Qualified leads go cold before anyone responds.</div>
+        <div class="btl-impact">⏱ 3.2 hrs/week lost to manual triage and follow-up</div>
+      </div>
+
+      <div class="btl-card">
+        <div class="btl-top">
+          <div class="btl-title">Manual Proposal Creation</div>
+          <div class="sev crit">CRITICAL</div>
+        </div>
+        <div class="btl-stat">4–6 hrs</div>
+        <div class="btl-desc">Every proposal is written from scratch — no templates, no AI assistance, no reusable demo assets. High effort, inconsistent quality, and zero competitive demo differentiation.</div>
+        <div class="btl-impact">⏱ 6.0 hrs/week across active bids</div>
+      </div>
+
+      <div class="btl-card amber">
+        <div class="btl-top">
+          <div class="btl-title">No Lead Scoring</div>
+          <div class="sev medium">MEDIUM</div>
+        </div>
+        <div class="btl-stat amber">Unfiltered</div>
+        <div class="btl-desc">All leads receive equal time regardless of budget or fit. Team invests equal energy on a $500 task and a $50K engagement. No scoring criteria, no priority routing, no nurture sequence.</div>
+        <div class="btl-impact">⏱ 2.2 hrs/week spent qualifying unfit leads</div>
+      </div>
+
+      <div class="btl-card">
+        <div class="btl-top">
+          <div class="btl-title">Manual Status Reporting</div>
+          <div class="sev crit">CRITICAL</div>
+        </div>
+        <div class="btl-stat">2 hrs</div>
+        <div class="btl-desc">Weekly client reports assembled by hand from scattered notes and tool exports. No live dashboard, no automated summaries, no client-facing portal — just a team member building PDFs every Friday.</div>
+        <div class="btl-impact">⏱ 2.0 hrs/week on report generation alone</div>
+      </div>
+    </div>
+
+    <!-- Summary bar -->
+    <div class="audit-summary">
+      <div class="as-stat">
+        <div class="as-val">13.4</div>
+        <div class="as-label">hrs/week recoverable</div>
+      </div>
+      <div class="as-div"></div>
+      <div class="as-stat">
+        <div class="as-val">4</div>
+        <div class="as-label">critical bottlenecks</div>
+      </div>
+      <div class="as-div"></div>
+      <div class="as-stat">
+        <div class="as-val">38%</div>
+        <div class="as-label">efficiency gain projected</div>
+      </div>
+      <div class="as-div"></div>
+      <div class="as-stat">
+        <div class="as-val">$52K</div>
+        <div class="as-label">annual value at $75/hr</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       TAB 2 — AI ANALYSIS
+  ═══════════════════════════════════════ -->
+  <div id="tab-analysis" class="tab-panel">
+    <div class="sec-header">
+      <div class="sec-title">AI-Powered Process Analysis</div>
+      <div class="sec-sub">Claude surfaces specific automation opportunities with tool recommendations and implementation effort</div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="sc-icon">🎯</div>
+        <div class="sc-val">5</div>
+        <div class="sc-label">Automation Opportunities</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-icon">⚡</div>
+        <div class="sc-val">38%</div>
+        <div class="sc-label">Time Reduction Projected</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-icon">⏰</div>
+        <div class="sc-val">12.4 hrs</div>
+        <div class="sc-label">Recoverable Per Week</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-icon">💰</div>
+        <div class="sc-val">$48K</div>
+        <div class="sc-label">Annual Value (est.)</div>
+      </div>
+    </div>
+
+    <!-- Claude response panel -->
+    <div class="claude-panel">
+      <div class="claude-hdr">
+        <div class="claude-avatar">✦</div>
+        <div>
+          <div class="claude-name">Claude</div>
+        </div>
+        <div class="claude-model">claude-sonnet-4-6</div>
+      </div>
+      <div class="claude-body">
+        <span id="typed-text"></span><span class="cursor" id="cursor"></span>
+      </div>
+    </div>
+
+    <!-- Opportunities -->
+    <div class="opp-list">
+
+      <div class="opp-card" id="opp-1">
+        <div class="opp-num">1</div>
+        <div>
+          <div class="opp-title">Unified Client Intake Automation</div>
+          <div class="opp-desc">Connect your WordPress contact form, email inbox, and Upwork to a single Make.com scenario. Every inquiry gets an AI-scored response within 5 minutes, routed to CRM, and flagged in Slack if high priority.</div>
+          <div class="tags">
+            <span class="tag green">Make.com</span>
+            <span class="tag gray">WordPress Forms</span>
+            <span class="tag purple">Claude API</span>
+            <span class="tag blue">HubSpot / Notion</span>
+          </div>
+        </div>
+        <div class="opp-meta">
+          <div class="opp-hrs">3.2 hrs</div>
+          <div class="opp-hrs-lbl">saved/week</div>
+          <div class="effort easy">Easy</div>
+        </div>
+      </div>
+
+      <div class="opp-card" id="opp-2">
+        <div class="opp-num">2</div>
+        <div>
+          <div class="opp-title">AI Proposal Generation Pipeline</div>
+          <div class="opp-desc">Claude Code pipeline converts a job brief into a complete package — analysis, interactive live demo, scope document, and final proposal — in under 10 minutes. Already built and running in production.</div>
+          <div class="tags">
+            <span class="tag purple">Claude Code</span>
+            <span class="tag green">GitHub Pages</span>
+            <span class="tag blue">Vercel</span>
+            <span class="tag gray">Node.js</span>
+          </div>
+        </div>
+        <div class="opp-meta">
+          <div class="opp-hrs">6.0 hrs</div>
+          <div class="opp-hrs-lbl">saved/week</div>
+          <div class="effort medium">Medium</div>
+        </div>
+      </div>
+
+      <div class="opp-card" id="opp-3">
+        <div class="opp-num">3</div>
+        <div>
+          <div class="opp-title">Automated Lead Scoring & Routing</div>
+          <div class="opp-desc">n8n workflow scores each incoming lead on budget signal, project fit, and urgency. High-score leads go to priority queue with immediate Slack alert. Low-score leads enter a nurture sequence automatically.</div>
+          <div class="tags">
+            <span class="tag green">n8n</span>
+            <span class="tag purple">Claude API</span>
+            <span class="tag blue">Slack</span>
+            <span class="tag gray">Email</span>
+          </div>
+        </div>
+        <div class="opp-meta">
+          <div class="opp-hrs">2.2 hrs</div>
+          <div class="opp-hrs-lbl">saved/week</div>
+          <div class="effort easy">Easy</div>
+        </div>
+      </div>
+
+      <div class="opp-card" id="opp-4">
+        <div class="opp-num">4</div>
+        <div>
+          <div class="opp-title">Live Client Status Portal (WordPress)</div>
+          <div class="opp-desc">Client-facing WordPress portal showing real-time project milestones, deliverable links, and next actions — fed by webhooks from your project management tool. Replaces all manual update emails and weekly PDFs.</div>
+          <div class="tags">
+            <span class="tag gray">WordPress</span>
+            <span class="tag green">Make.com</span>
+            <span class="tag blue">ClickUp / Notion</span>
+            <span class="tag gray">Webhooks</span>
+          </div>
+        </div>
+        <div class="opp-meta">
+          <div class="opp-hrs">2.0 hrs</div>
+          <div class="opp-hrs-lbl">saved/week</div>
+          <div class="effort medium">Medium</div>
+        </div>
+      </div>
+
+      <div class="opp-card" id="opp-5">
+        <div class="opp-num">5</div>
+        <div>
+          <div class="opp-title">Automated Billing & Invoice Triggers</div>
+          <div class="opp-desc">Make.com watches for milestone completion events → generates invoice → sends to client → logs to accounting. Zero manual invoicing steps, zero missed billing, and a clear audit trail for every engagement.</div>
+          <div class="tags">
+            <span class="tag green">Make.com</span>
+            <span class="tag blue">QuickBooks / Stripe</span>
+            <span class="tag gray">Email</span>
+          </div>
+        </div>
+        <div class="opp-meta">
+          <div class="opp-hrs">1.0 hr</div>
+          <div class="opp-hrs-lbl">saved/week</div>
+          <div class="effort easy">Easy</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Case study -->
+    <div class="case-study">
+      <div class="case-label">Live Case Study — Our Own Agency</div>
+      <div class="case-title">We Applied This Methodology to Ourselves First</div>
+      <div class="case-body">
+        Our proposal pipeline used to take 4–6 hours per opportunity: manual research, demo building from scratch, document writing, GitHub setup, deployment. We built a Claude Code automation system that compressed the entire workflow to under 10 minutes — same quality, a fraction of the time. That system is live and has shipped six production proposals. It's also exactly the kind of system we'd build for your agency.
+      </div>
+      <div class="case-metrics">
+        <div>
+          <div class="cm-val">&lt;10 min</div>
+          <div class="cm-label">full proposal package, end-to-end</div>
+        </div>
+        <div>
+          <div class="cm-val">95%</div>
+          <div class="cm-label">reduction in proposal time</div>
+        </div>
+        <div>
+          <div class="cm-val">6</div>
+          <div class="cm-label">production proposals shipped</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       TAB 3 — AUTOMATION ROADMAP
+  ═══════════════════════════════════════ -->
+  <div id="tab-roadmap" class="tab-panel">
+    <div class="sec-header">
+      <div class="sec-title">Automation Roadmap</div>
+      <div class="sec-sub">3-phase implementation — 7 weeks to fully optimized agency operations, 12.4 hrs/week recovered</div>
+    </div>
+
+    <div class="rm-stats">
+      <div class="rm-stat">
+        <div class="rm-stat-val">7 weeks</div>
+        <div class="rm-stat-label">Total Implementation</div>
+      </div>
+      <div class="rm-stat">
+        <div class="rm-stat-val">12.4 hrs/wk</div>
+        <div class="rm-stat-label">Recovered at Completion</div>
+      </div>
+      <div class="rm-stat">
+        <div class="rm-stat-val">$52,000+</div>
+        <div class="rm-stat-label">Annual Value at $75/hr</div>
+      </div>
+    </div>
+
+    <div class="timeline">
+
+      <div class="phase">
+        <div class="phase-dot p1">⚡</div>
+        <div class="phase-body">
+          <div class="phase-hdr">
+            <div>
+              <div class="phase-num">Phase 1</div>
+              <div class="phase-title">Client Intake & Lead Intelligence</div>
+            </div>
+            <span class="phase-badge p1">Weeks 1–2</span>
+          </div>
+          <div class="phase-desc">Unify all inbound lead channels into a single automated pipeline. Every inquiry gets an AI-scored response within 5 minutes, routed to your CRM, and surfaced to the right team member — regardless of whether it arrived via WordPress, email, or Upwork.</div>
+          <div class="deliverables">
+            <div class="del">WordPress contact form → Make.com webhook → CRM (HubSpot or Notion)</div>
+            <div class="del">Claude API lead scoring: budget signal, project complexity, urgency</div>
+            <div class="del">Personalized auto-response matched to inquiry type</div>
+            <div class="del">Slack priority alert for high-score leads within 2 minutes</div>
+          </div>
+          <div class="phase-footer">
+            <div class="tags">
+              <span class="tag green">Make.com</span>
+              <span class="tag gray">WordPress</span>
+              <span class="tag purple">Claude API</span>
+              <span class="tag blue">HubSpot</span>
+            </div>
+            <div class="phase-saved">→ 5.4 hrs/week saved</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-dot p2">🚀</div>
+        <div class="phase-body">
+          <div class="phase-hdr">
+            <div>
+              <div class="phase-num">Phase 2</div>
+              <div class="phase-title">Proposal Pipeline & Delivery Visibility</div>
+            </div>
+            <span class="phase-badge p2">Weeks 3–5</span>
+          </div>
+          <div class="phase-desc">Automate the highest-cost manual process: proposal creation. A Claude Code pipeline generates analysis, interactive live demo, scope docs, and final proposal from a brief. A WordPress client portal replaces all manual status emails.</div>
+          <div class="deliverables">
+            <div class="del">Claude Code proposal pipeline — brief in, full package out in &lt;10 min</div>
+            <div class="del">Reusable demo templates auto-deployed to GitHub Pages / Vercel</div>
+            <div class="del">WordPress client portal showing live milestone status via webhooks</div>
+            <div class="del">n8n workflow: milestone completed → status update → client notification</div>
+          </div>
+          <div class="phase-footer">
+            <div class="tags">
+              <span class="tag purple">Claude Code</span>
+              <span class="tag green">n8n</span>
+              <span class="tag gray">WordPress</span>
+              <span class="tag blue">GitHub Pages</span>
+            </div>
+            <div class="phase-saved">→ 8.0 hrs/week saved cumulative</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-dot p3">📊</div>
+        <div class="phase-body">
+          <div class="phase-hdr">
+            <div>
+              <div class="phase-num">Phase 3</div>
+              <div class="phase-title">Intelligence Layer & Billing Automation</div>
+            </div>
+            <span class="phase-badge p3">Weeks 6–7</span>
+          </div>
+          <div class="phase-desc">Add the intelligence layer: automated reporting, billing triggers, and a BI dashboard giving real-time visibility into pipeline health, project velocity, and revenue. Zero manual PDF exports, zero missed invoices.</div>
+          <div class="deliverables">
+            <div class="del">Automated weekly reports: pipeline, project status, revenue summary</div>
+            <div class="del">Make.com billing trigger: milestone done → invoice generated → sent → logged</div>
+            <div class="del">BI dashboard: conversion rate, deal size, capacity utilization, forecast</div>
+            <div class="del">Quarterly process review — identify and prioritize next optimization layer</div>
+          </div>
+          <div class="phase-footer">
+            <div class="tags">
+              <span class="tag green">Make.com</span>
+              <span class="tag blue">QuickBooks</span>
+              <span class="tag gray">Google Sheets</span>
+              <span class="tag gray">Looker Studio</span>
+            </div>
+            <div class="phase-saved">→ 12.4 hrs/week recovered at completion</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       TAB 4 — ROI CALCULATOR
+  ═══════════════════════════════════════ -->
+  <div id="tab-roi" class="tab-panel">
+    <div class="sec-header">
+      <div class="sec-title">ROI Calculator</div>
+      <div class="sec-sub">Adjust your agency's parameters to model the exact dollar value of process optimization</div>
+    </div>
+
+    <div class="roi-grid">
+
+      <!-- Inputs -->
+      <div class="roi-inputs">
+        <div class="roi-inputs-title">Your Agency Parameters</div>
+
+        <div class="input-group">
+          <div class="input-lbl">
+            <span>Team size</span>
+            <strong id="lbl-team">5 people</strong>
+          </div>
+          <input type="range" id="sl-team" min="1" max="20" value="5" oninput="calcROI()">
+        </div>
+
+        <div class="input-group">
+          <div class="input-lbl">
+            <span>Average billing rate</span>
+            <strong id="lbl-rate">$75 / hr</strong>
+          </div>
+          <input type="range" id="sl-rate" min="25" max="250" value="75" step="5" oninput="calcROI()">
+        </div>
+
+        <div class="input-group">
+          <div class="input-lbl">
+            <span>Manual overhead per week (team total)</span>
+            <strong id="lbl-hours">20 hrs</strong>
+          </div>
+          <input type="range" id="sl-hours" min="5" max="60" value="20" oninput="calcROI()">
+        </div>
+
+        <div class="input-group">
+          <div class="input-lbl">
+            <span>Automation achievable</span>
+            <strong id="lbl-auto">38%</strong>
+          </div>
+          <input type="range" id="sl-auto" min="15" max="80" value="38" oninput="calcROI()">
+        </div>
+
+        <div class="input-group">
+          <div class="input-lbl">
+            <span>Implementation investment</span>
+            <strong id="lbl-invest">$8,000</strong>
+          </div>
+          <input type="range" id="sl-invest" min="2000" max="50000" value="8000" step="500" oninput="calcROI()">
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="roi-results">
+
+        <div class="roi-hero">
+          <div class="roi-hero-label">Annual Value Created</div>
+          <div class="roi-hero-val" id="roi-annual">$30K</div>
+          <div class="roi-hero-sub" id="roi-sub">at $75/hr × 7.6 hrs saved/week</div>
+        </div>
+
+        <div class="roi-stats">
+          <div class="roi-stat">
+            <div class="roi-stat-val" id="roi-hrs">7.6 hrs</div>
+            <div class="roi-stat-label">saved per week</div>
+          </div>
+          <div class="roi-stat">
+            <div class="roi-stat-val" id="roi-payback">14 wks</div>
+            <div class="roi-stat-label">payback period</div>
+          </div>
+          <div class="roi-stat">
+            <div class="roi-stat-val" id="roi-5yr">$140K</div>
+            <div class="roi-stat-label">5-year net value</div>
+          </div>
+          <div class="roi-stat">
+            <div class="roi-stat-val" id="roi-multiple">3.7×</div>
+            <div class="roi-stat-label">year-1 ROI multiple</div>
+          </div>
+        </div>
+
+        <div class="comparison">
+          <div class="cmp-title">Weekly Hours — Manual vs. Automated</div>
+          <div class="bar-row">
+            <div class="bar-lbl">
+              <span>Current (manual)</span>
+              <span id="bar-before-lbl">20 hrs</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill before" id="bar-before" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-lbl">
+              <span>After automation</span>
+              <span id="bar-after-lbl">12.4 hrs</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill after" id="bar-after" style="width:62%"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ── TAB NAVIGATION ──
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'analysis' && !window._analysisRun) startAnalysis();
+    if (id === 'roi') calcROI();
+  }
+
+  // ── TAB 2: TYPING ANIMATION ──
+  window._analysisRun = false;
+
+  function startAnalysis() {
+    window._analysisRun = true;
+
+    const msg = [
+      "I've analyzed the agency workflow across 7 stages and identified 5 concrete automation opportunities. ",
+      "The single highest-impact target is the proposal creation process — at 4–6 hours per proposal, this one bottleneck consumes more capacity than all other issues combined. ",
+      "I've already built and deployed an AI pipeline that reduces this to under 10 minutes. It's running in production and has shipped six proposals.\n\n",
+      "Second priority: client intake. A 2–3 day response time is losing deals to faster-moving competitors — a Make.com scenario connected to the WordPress contact form solves this in roughly a day of implementation.\n\n",
+      "Across all 5 opportunities, total recoverable capacity is 12.4 hours per week, worth approximately $48,360 annually at the current rate. Full implementation timeline: 7 weeks."
+    ].join('');
+
+    let i = 0;
+    const el = document.getElementById('typed-text');
+    const cur = document.getElementById('cursor');
+
+    function type() {
+      if (i < msg.length) {
+        el.textContent += msg[i];
+        i++;
+        setTimeout(type, i < 60 ? 28 : 14);
+      } else {
+        cur.style.display = 'none';
+        revealOpps();
+      }
+    }
+    type();
+  }
+
+  function revealOpps() {
+    for (let i = 1; i <= 5; i++) {
+      (function(n) {
+        setTimeout(function() {
+          var el = document.getElementById('opp-' + n);
+          if (el) el.classList.add('show');
+        }, (n - 1) * 160);
+      })(i);
+    }
+  }
+
+  // ── TAB 4: ROI CALCULATOR ──
+  function fmt(n) {
+    if (n >= 1000000) return '$' + (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000)    return '$' + Math.round(n / 1000) + 'K';
+    return '$' + Math.round(n);
+  }
+
+  function calcROI() {
+    var team   = +document.getElementById('sl-team').value;
+    var rate   = +document.getElementById('sl-rate').value;
+    var hours  = +document.getElementById('sl-hours').value;
+    var auto   = +document.getElementById('sl-auto').value / 100;
+    var invest = +document.getElementById('sl-invest').value;
+
+    document.getElementById('lbl-team').textContent   = team + (team === 1 ? ' person' : ' people');
+    document.getElementById('lbl-rate').textContent   = '$' + rate + ' / hr';
+    document.getElementById('lbl-hours').textContent  = hours + ' hrs';
+    document.getElementById('lbl-auto').textContent   = Math.round(auto * 100) + '%';
+    document.getElementById('lbl-invest').textContent = '$' + invest.toLocaleString();
+
+    var hrsSaved   = hours * auto;
+    var annualVal  = hrsSaved * rate * 52;
+    var fiveYrNet  = annualVal * 5 - invest;
+    var payback    = hrsSaved * rate > 0 ? Math.ceil(invest / (hrsSaved * rate)) : 999;
+    var roiMult    = invest > 0 ? annualVal / invest : 0;
+    var remaining  = hours - hrsSaved;
+
+    document.getElementById('roi-annual').textContent  = fmt(annualVal);
+    document.getElementById('roi-sub').textContent     = 'at $' + rate + '/hr × ' + hrsSaved.toFixed(1) + ' hrs saved/week';
+    document.getElementById('roi-hrs').textContent     = hrsSaved.toFixed(1) + ' hrs';
+    document.getElementById('roi-payback').textContent = payback < 999 ? payback + ' wks' : 'N/A';
+    document.getElementById('roi-5yr').textContent     = (fiveYrNet >= 0 ? '' : '-') + fmt(Math.abs(fiveYrNet));
+    document.getElementById('roi-multiple').textContent = roiMult.toFixed(1) + '×';
+
+    document.getElementById('bar-before-lbl').textContent = hours + ' hrs';
+    document.getElementById('bar-after-lbl').textContent  = remaining.toFixed(1) + ' hrs';
+    document.getElementById('bar-before').style.width     = '100%';
+    document.getElementById('bar-after').style.width      = Math.round((remaining / hours) * 100) + '%';
+  }
+
+  calcROI();
+</script>
+
+</body>
+</html>
